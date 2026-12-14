@@ -1,0 +1,79 @@
+name: product-knowledge
+
+services:
+  api:
+    build: .
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_DB: product_knowledge
+      POSTGRES_USER: product_knowledge
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:?set ADMIN_TOKEN in .env}
+      ADMIN_SECRET_KEY: ${ADMIN_SECRET_KEY:?set ADMIN_SECRET_KEY in .env}
+      KNOWLEDGE_CONFIG_TOKEN: ${KNOWLEDGE_CONFIG_TOKEN:?set KNOWLEDGE_CONFIG_TOKEN in .env}
+      OPENCODE_URL: http://opencode:4096
+      KNOWLEDGE_VERIFY_URL: http://connector-verifier:4097
+      OPENCODE_PASSWORD: ${OPENCODE_PASSWORD:?set OPENCODE_PASSWORD in .env}
+      OPENCODE_ROUTER_CONFIG: /var/lib/knowledge-opencode/opencode.json
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    volumes:
+      - opencode-router-config:/var/lib/knowledge-opencode
+      - embedding-cache:/var/lib/fastembed
+    depends_on:
+      db:
+        condition: service_healthy
+      opencode:
+        condition: service_started
+      connector-verifier:
+        condition: service_started
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    environment:
+      POSTGRES_DB: product_knowledge
+      POSTGRES_USER: product_knowledge
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  opencode:
+    build: docker/opencode
+    command: ["serve", "--hostname", "0.0.0.0", "--port", "4096"]
+    environment:
+      OPENCODE_PASSWORD: ${OPENCODE_PASSWORD:?set OPENCODE_PASSWORD in .env}
+      KNOWLEDGE_CONFIG_URL: http://api:8000/internal/connectors
+      KNOWLEDGE_CONFIG_TOKEN: ${KNOWLEDGE_CONFIG_TOKEN:?set KNOWLEDGE_CONFIG_TOKEN in .env}
+    volumes:
+      - opencode-data:/root/.local/share/opencode
+      - opencode-router-config:/workspace/.opencode:ro
+    restart: unless-stopped
+
+  connector-verifier:
+    build:
+      context: docker/opencode
+      target: connector-verifier
+    environment:
+      KNOWLEDGE_CONFIG_URL: http://api:8000/internal/connectors
+      KNOWLEDGE_CONFIG_TOKEN: ${KNOWLEDGE_CONFIG_TOKEN:?set KNOWLEDGE_CONFIG_TOKEN in .env}
+    restart: unless-stopped
+
+volumes:
+  embedding-cache:
+  postgres-data:
+  opencode-data:
+  opencode-router-config:
+    driver: local
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: uid=10001,gid=10001,mode=0700,size=4m

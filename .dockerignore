@@ -1,0 +1,9 @@
+*
+!app/
+!app/**
+!requirements.txt
+!Dockerfile
+!docker/
+!docker/opencode/
+!docker/opencode/opencode.jsonc
+**/__pycache__/
