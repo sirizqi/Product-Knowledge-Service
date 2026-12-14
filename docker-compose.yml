@@ -15,8 +15,8 @@ services:
       KNOWLEDGE_VERIFY_URL: http://connector-verifier:4097
       OPENCODE_PASSWORD: ${OPENCODE_PASSWORD:?set OPENCODE_PASSWORD in .env}
       OPENCODE_ROUTER_CONFIG: /var/lib/knowledge-opencode/opencode.json
-    ports:
-      - "127.0.0.1:${API_PORT:-8000}:8000"
+    expose:
+      - "8000"
     volumes:
       - opencode-router-config:/var/lib/knowledge-opencode
       - embedding-cache:/var/lib/fastembed
@@ -31,8 +31,6 @@ services:
 
   db:
     image: postgres:16-alpine
-    ports:
-      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     environment:
       POSTGRES_DB: product_knowledge
       POSTGRES_USER: product_knowledge

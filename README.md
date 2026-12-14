@@ -7,6 +7,7 @@ OpenCode is the included harness. Administrators can configure the assistant, co
 ## Contents
 
 - [Quick start](#quick-start)
+- [Deploy with Coolify](#deploy-with-coolify)
 - [Architecture](#architecture)
 - [First-time setup](#first-time-setup)
 - [Knowledge connectors](#knowledge-connectors)
@@ -63,6 +64,14 @@ curl -fsS http://127.0.0.1:8000/health
 
 For the companion web application, run Compose from its checkout. Set `BACKEND_COMPOSE_FILE` in the frontend's local `.env` if the backend Compose file is outside the default path of `../product-knowledge-api/docker-compose.yml`. Use the same `COMPOSE_PROJECT_NAME` in both checkouts so they share the backend and its data. The frontend defaults to [http://127.0.0.1:3000](http://127.0.0.1:3000).
 
+The frontend can reach the backend through its `/api` proxy when it includes the base Compose file. To also access FastAPI and PostgreSQL on host ports, start the backend with its local override as shown in the quick start.
+
+## Deploy with Coolify
+
+Choose the **Docker Compose** build pack and set the Compose file to `/docker-compose.yml`. Set the five required environment variables listed in the quick start. In **Domains**, assign the API domain to the `api` service with container port `8000`, for example `https://api.example.com:8000`. The public endpoint uses standard HTTPS, so clients can check `https://api.example.com/health`. [Coolify Compose domain configuration](https://coolify.io/docs/applications/builds/docker-compose#configure-domains)
+
+The base Compose file uses Docker's internal network. Local Compose loads `docker-compose.override.yml` automatically and publishes the optional loopback ports for FastAPI and PostgreSQL.
+
 ## Architecture
 
 | Service | Responsibility |
@@ -83,7 +92,7 @@ flowchart LR
     Verifier --> Sources
 ```
 
-The Compose file publishes FastAPI and PostgreSQL on the host loopback interface. OpenCode and the connector verifier use the internal Compose network.
+Compose services communicate on the internal network using their service names. The local override binds FastAPI and PostgreSQL to the host loopback interface.
 
 ## First-time setup
 
